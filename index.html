@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>NEEDLE DROP — 目覚ましアプリ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0b0b0c;
+    --bg-raised: #151517;
+    --gold: #cda45e;
+    --gold-dim: #8a713e;
+    --cream: #f4ede1;
+    --cream-dim: #b8b0a2;
+    --amber: #e8963c;
+    --red: #e8452c;
+    --line: rgba(244,237,225,0.12);
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  html,body{background:#0b0b0c; color:#f4ede1; font-family:'Inter',sans-serif; height:100%; overflow-x:hidden;}
+  #app{min-height:100vh; display:flex; flex-direction:column;}
+
+  .display{font-family:'Bebas Neue',sans-serif; letter-spacing:0.03em;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+
+  /* ---------- HOME ---------- */
+  header.home-header{
+    padding:28px 20px 18px;
+    border-bottom:1px solid rgba(244,237,225,0.12);
+    display:flex; align-items:baseline; justify-content:space-between;
+  }
+  header.home-header h1{
+    font-family:'Bebas Neue',sans-serif;
+    font-size:34px;
+    letter-spacing:0.04em;
+    color:#f4ede1;
+  }
+  header.home-header h1 span{color:#cda45e;}
+  header.home-header .sub{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:#b8b0a2;
+    letter-spacing:0.05em;
+  }
+
+  main{flex:1; padding:16px; padding-bottom:110px;}
+
+  .empty-state{
+    margin-top:60px; text-align:center; color:#b8b0a2;
+  }
+  .empty-state .disc{
+    width:120px; height:120px; margin:0 auto 20px;
+    border-radius:50%;
+    background: radial-gradient(circle at center, #1a1a1c 0 18%, #0b0b0c 19% 20%, #1a1a1c 21% 100%);
+    border:1px solid rgba(244,237,225,0.15);
+  }
+  .empty-state p{font-size:14px; line-height:1.6;}
+
+  .track{
+    background:#151517;
+    border:1px solid rgba(244,237,225,0.1);
+    border-radius:14px;
+    padding:16px 16px 14px;
+    margin-bottom:12px;
+    display:flex;
+    align-items:center;
+    gap:14px;
+    position:relative;
+    transition:opacity .25s;
+  }
+  .track.disabled{opacity:0.45;}
+  .track .idx{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    color:#8a713e;
+    position:absolute;
+    top:10px; left:16px;
+    letter-spacing:0.1em;
+  }
+  .track-main{flex:1; padding-top:10px;}
+  .track-time{
+    font-family:'Bebas Neue',sans-serif;
+    font-size:40px;
+    line-height:1;
+    color:#f4ede1;
+    letter-spacing:0.02em;
+  }
+  .track-label{
+    font-size:13px;
+    color:#b8b0a2;
+    margin-top:4px;
+  }
+  .track-meta{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    color:#8a713e;
+    margin-top:6px;
+    letter-spacing:0.03em;
+  }
+  .toggle{
+    width:46px; height:26px;
+    border-radius:13px;
+    background:#2a2a2d;
+    position:relative;
+    flex-shrink:0;
+    cursor:pointer;
+    border:1px solid rgba(244,237,225,0.15);
+    transition:background .2s;
+  }
+  .toggle.on{background:#5c4a24;}
+  .toggle .knob{
+    width:20px; height:20px;
+    border-radius:50%;
+    background:#6b6b6e;
+    position:absolute; top:2px; left:2px;
+    transition:left .2s, background .2s;
+  }
+  .toggle.on .knob{left:22px; background:#cda45e;}
+  .track-del{
+    background:none; border:none; color:#5a5550; font-size:18px;
+    padding:6px; cursor:pointer;
+  }
+
+  .fab{
+    position:fixed; bottom:24px; left:20px; right:20px;
+    background:#cda45e; color:#0b0b0c;
+    border:none; border-radius:14px;
+    font-family:'Bebas Neue',sans-serif;
+    font-size:20px; letter-spacing:0.05em;
+    padding:16px; cursor:pointer;
+  }
+
+  /* ---------- CREATE SHEET ---------- */
+  .sheet-overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,0.6);
+    display:flex; align-items:flex-end; z-index:50;
+  }
+  .sheet{
+    background:#151517; width:100%; border-radius:20px 20px 0 0;
+    padding:24px 20px 28px; max-height:88vh; overflow-y:auto;
+    border-top:1px solid rgba(244,237,225,0.15);
+  }
+  .sheet h2{font-family:'Bebas Neue',sans-serif; font-size:24px; margin-bottom:18px; letter-spacing:0.03em;}
+  .field{margin-bottom:20px;}
+  .field label{
+    display:block; font-family:'IBM Plex Mono',monospace; font-size:10px;
+    color:#8a713e; letter-spacing:0.08em; margin-bottom:8px; text-transform:uppercase;
+  }
+  .field input[type=time]{
+    width:100%; background:#0b0b0c; border:1px solid rgba(244,237,225,0.15);
+    border-radius:10px; padding:14px; color:#f4ede1; font-family:'Bebas Neue';
+    font-size:28px;
+  }
+  .field input[type=text]{
+    width:100%; background:#0b0b0c; border:1px solid rgba(244,237,225,0.15);
+    border-radius:10px; padding:12px 14px; color:#f4ede1; font-size:14px;
+  }
+  .option-row{display:flex; gap:8px; flex-wrap:wrap;}
+  .option-chip{
+    background:#0b0b0c; border:1px solid rgba(244,237,225,0.15);
+    border-radius:20px; padding:9px 14px; font-size:12px; color:#b8b0a2;
+    cursor:pointer;
+  }
+  .option-chip.active{background:#cda45e; color:#0b0b0c; border-color:#cda45e; font-weight:600;}
+  .save-btn{
+    width:100%; background:#cda45e; color:#0b0b0c; border:none;
+    border-radius:12px; padding:15px; font-family:'Bebas Neue'; font-size:18px;
+    letter-spacing:0.04em; margin-top:8px; cursor:pointer;
+  }
+  .cancel-btn{
+    width:100%; background:none; color:#8a827a; border:none;
+    padding:12px; font-size:13px; cursor:pointer;
+  }
+
+  /* ---------- ALARM FIRING SCREEN ---------- */
+  .alarm-screen{
+    position:fixed; inset:0; z-index:100;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:#0b0b0c;
+    transition:background 1.2s ease;
+    padding:24px;
+    text-align:center;
+  }
+  .alarm-screen.stage-1{background:#0b0b0c;}
+  .alarm-screen.stage-2{background:#1c1408;}
+  .alarm-screen.stage-3{background:#210b06;}
+
+  .stage-tag{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.15em;
+    color:#8a713e; margin-bottom:10px;
+  }
+  .alarm-time-big{
+    font-family:'Bebas Neue',sans-serif; font-size:64px; letter-spacing:0.02em; color:#f4ede1;
+    margin-bottom:4px;
+  }
+  .alarm-label-big{color:#b8b0a2; font-size:14px; margin-bottom:36px;}
+
+  .record-wrap{position:relative; width:220px; height:220px; margin-bottom:34px;}
+  .record{
+    width:220px; height:220px; border-radius:50%;
+    background:
+      repeating-radial-gradient(circle at center, #1a1a1c 0 3px, #141416 3px 6px);
+    border:2px solid rgba(244,237,225,0.15);
+    position:relative;
+    animation:spin 3s linear infinite;
+    animation-play-state:paused;
+    box-shadow:0 0 0 0 rgba(205,164,94,0.0);
+    transition:box-shadow .8s;
+  }
+  .record.spinning{animation-play-state:running;}
+  .record.stage-2{animation-duration:1.6s; box-shadow:0 0 40px 4px rgba(232,150,60,0.25);}
+  .record.stage-3{animation-duration:0.8s; box-shadow:0 0 60px 10px rgba(232,69,44,0.35);}
+  .record-label{
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:78px; height:78px; border-radius:50%;
+    background:#cda45e; display:flex; align-items:center; justify-content:center;
+    font-family:'Bebas Neue'; font-size:11px; color:#0b0b0c; text-align:center; line-height:1.2;
+  }
+  .record.stage-3 .record-label{background:#e8452c; color:#fff;}
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  .needle{
+    position:absolute; top:-18px; right:6px; width:70px; height:90px;
+    transform-origin:top right;
+    transform:rotate(-38deg);
+    transition:transform .5s cubic-bezier(.2,1,.3,1);
+    cursor:pointer;
+  }
+  .needle.dropped{transform:rotate(-6deg);}
+  .needle svg{width:100%; height:100%;}
+
+  .drop-hint{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; color:#8a713e;
+    letter-spacing:0.05em; margin-bottom:8px;
+  }
+
+  .task-panel{
+    width:100%; max-width:340px; background:#151517;
+    border:1px solid rgba(244,237,225,0.12); border-radius:16px; padding:22px;
+    margin-top:6px;
+  }
+  .task-q{font-family:'Bebas Neue'; font-size:36px; margin-bottom:14px; color:#f4ede1;}
+  .task-input{
+    width:100%; background:#0b0b0c; border:1px solid rgba(244,237,225,0.2);
+    border-radius:10px; padding:14px; color:#f4ede1; font-size:18px;
+    text-align:center; font-family:'IBM Plex Mono'; margin-bottom:12px;
+  }
+  .task-input:focus{outline:none; border-color:#cda45e;}
+  .task-submit{
+    width:100%; background:#cda45e; color:#0b0b0c; border:none;
+    border-radius:10px; padding:13px; font-family:'Bebas Neue'; font-size:16px;
+    letter-spacing:0.04em; cursor:pointer;
+  }
+  .task-wrong{color:#e8452c; font-size:12px; margin-top:8px; min-height:16px;}
+
+  .snooze-row{display:flex; gap:10px; margin-top:18px;}
+  .snooze-btn{
+    flex:1; background:none; border:1px solid rgba(244,237,225,0.2);
+    color:#b8b0a2; padding:11px; border-radius:10px; font-size:13px; cursor:pointer;
+  }
+  .snooze-btn:disabled{opacity:0.3;}
+
+  .success-screen{
+    position:fixed; inset:0; z-index:110; background:#0b0b0c;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px;
+  }
+  .success-screen .display{font-size:30px; color:#cda45e; margin-bottom:12px;}
+  .success-screen p{color:#b8b0a2; font-size:14px; max-width:280px; line-height:1.6;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'alarms';
+  let alarms = [];
+  let firingAlarm = null;   // currently ringing alarm object
+  let stage = 1;            // 1 calm, 2 amber, 3 red
+  let needleDropped = false;
+  let taskAnswer = null;
+  let audioCtx = null;
+  let beepInterval = null;
+  let stageTimer = null;
+  let checkTimer = null;
+  let showCreateSheet = false;
+  let lastFiredMinuteKey = null;
+
+  const ENCOURAGEMENTS = [
+    "起きた。それでじゅうぶん。",
+    "今日の最初の一勝。",
+    "針を落とせたなら、もう動ける。",
+    "完璧じゃなくていい、動いたことが全部。",
+    "さあ、レコードを回そう。"
+  ];
+
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+  async function loadAlarms(){
+    try{
+      const res = await window.storage.get(STORAGE_KEY, false);
+      alarms = res && res.value ? JSON.parse(res.value) : [];
+    }catch(e){ alarms = []; }
+    render();
+  }
+  async function saveAlarms(){
+    try{ await window.storage.set(STORAGE_KEY, JSON.stringify(alarms), false); }
+    catch(e){ console.error('save failed', e); }
+  }
+
+  function pad(n){ return n.toString().padStart(2,'0'); }
+
+  function fmtTime(t){
+    const [h,m] = t.split(':');
+    return `${h}:${m}`;
+  }
+
+  // ---------- audio ----------
+  function ensureAudio(){
+    if(!audioCtx){ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }
+    if(audioCtx.state === 'suspended'){ audioCtx.resume(); }
+  }
+  function beep(freq, dur){
+    if(!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'square';
+    osc.frequency.value = freq;
+    gain.gain.value = 0.06;
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start();
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+    osc.stop(audioCtx.currentTime + dur);
+  }
+  function startAlarmSound(){
+    ensureAudio();
+    stopAlarmSound();
+    const tick = () => {
+      const freq = stage === 1 ? 880 : stage === 2 ? 1046 : 1318;
+      beep(freq, 0.18);
+      beep(freq*1.25, 0.18);
+    };
+    tick();
+    beepInterval = setInterval(tick, stage === 1 ? 1200 : stage === 2 ? 700 : 380);
+  }
+  function stopAlarmSound(){
+    if(beepInterval){ clearInterval(beepInterval); beepInterval = null; }
+  }
+  function playSuccessChime(){
+    ensureAudio();
+    [523,659,784].forEach((f,i)=> setTimeout(()=>beep(f,0.35), i*140));
+  }
+
+  // ---------- alarm lifecycle ----------
+  function generateTask(alarm, snoozesUsed){
+    const difficulty = Math.min(3, 1 + snoozesUsed + (stage-1));
+    if(alarm.taskType === 'math'){
+      let a,b,op,answer,text;
+      if(difficulty <= 1){
+        a = Math.floor(Math.random()*20)+5; b = Math.floor(Math.random()*20)+5;
+        op = Math.random() < 0.5 ? '+' : '-';
+      } else if(difficulty === 2){
+        a = Math.floor(Math.random()*12)+3; b = Math.floor(Math.random()*12)+3;
+        op = Math.random() < 0.5 ? 'x' : '-';
+      } else {
+        a = Math.floor(Math.random()*12)+3; b = Math.floor(Math.random()*9)+2;
+        op = 'x';
+      }
+      if(op === '+') answer = a+b;
+      else if(op === '-'){ if(a<b){[a,b]=[b,a];} answer = a-b; }
+      else answer = a*b;
+      text = `${a} ${op} ${b} = ?`;
+      return { text, check: (v)=> parseInt(v,10) === answer };
+    } else {
+      const phrases = [
+        "レコードを止めない",
+        "今日も一歩でいい",
+        "起きたら勝ち",
+        "針を落とした自分を信じる"
+      ];
+      const phrase = phrases[Math.min(phrases.length-1, difficulty-1)];
+      return { text: `この文を入力：「${phrase}」`, check: (v)=> v.trim() === phrase };
+    }
+  }
+
+  function fireAlarm(alarm){
+    firingAlarm = { ...alarm, snoozesUsed: 0 };
+    stage = 1;
+    needleDropped = false;
+    taskAnswer = generateTask(firingAlarm, 0);
+    startAlarmSound();
+    render();
+    clearTimeout(stageTimer);
+    scheduleEscalation();
+  }
+
+  function scheduleEscalation(){
+    clearTimeout(stageTimer);
+    if(stage < 3){
+      stageTimer = setTimeout(()=>{
+        stage += 1;
+        startAlarmSound();
+        render();
+        scheduleEscalation();
+      }, 35000); // 35s per stage
+    }
+  }
+
+  function dropNeedle(){
+    needleDropped = true;
+    render();
+  }
+
+  function submitTask(value){
+    if(!taskAnswer) return;
+    if(taskAnswer.check(value)){
+      completeAlarm();
+    } else {
+      const el = document.getElementById('task-wrong');
+      if(el) el.textContent = 'ちがう。もう一度。';
+      const input = document.getElementById('task-input-field');
+      if(input){ input.value=''; input.focus(); }
+    }
+  }
+
+  function completeAlarm(){
+    stopAlarmSound();
+    clearTimeout(stageTimer);
+    const alarmRef = firingAlarm;
+    firingAlarm = null;
+    playSuccessChime();
+    if(!alarmRef.repeat){
+      const idx = alarms.findIndex(a=>a.id===alarmRef.id);
+      if(idx>-1) alarms[idx].enabled = false;
+    }
+    lastFiredMinuteKey = currentMinuteKey();
+    saveAlarms();
+    renderSuccess();
+    setTimeout(()=>{ render(); }, 3200);
+  }
+
+  function snoozeAlarm(){
+    if(firingAlarm.snoozesUsed >= firingAlarm.maxSnooze) return;
+    stopAlarmSound();
+    clearTimeout(stageTimer);
+    const snoozed = firingAlarm;
+    firingAlarm = null;
+    render();
+    setTimeout(()=>{
+      firingAlarm = { ...snoozed, snoozesUsed: snoozed.snoozesUsed + 1 };
+      stage = Math.min(3, stage); // keep escalation level, don't reset
+      needleDropped = false;
+      taskAnswer = generateTask(firingAlarm, firingAlarm.snoozesUsed);
+      startAlarmSound();
+      render();
+      scheduleEscalation();
+    }, 3 * 60 * 1000); // 3 min snooze
+  }
+
+  // ---------- clock check ----------
+  function currentMinuteKey(){
+    const d = new Date();
+    return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}-${d.getHours()}-${d.getMinutes()}`;
+  }
+  function checkAlarms(){
+    if(firingAlarm) return;
+    const d = new Date();
+    const hh = pad(d.getHours()), mm = pad(d.getMinutes());
+    const current = `${hh}:${mm}`;
+    const key = currentMinuteKey();
+    if(key === lastFiredMinuteKey) return;
+    const match = alarms.find(a => a.enabled && a.time === current);
+    if(match){
+      lastFiredMinuteKey = key;
+      fireAlarm(match);
+    }
+  }
+
+  // ---------- UI actions ----------
+  function toggleAlarm(id){
+    const a = alarms.find(x=>x.id===id);
+    if(a){ a.enabled = !a.enabled; saveAlarms(); render(); }
+  }
+  function deleteAlarm(id){
+    alarms = alarms.filter(x=>x.id!==id);
+    saveAlarms(); render();
+  }
+  function openCreate(){ showCreateSheet = true; render(); }
+  function closeCreate(){ showCreateSheet = false; render(); }
+  function createAlarm(time, label, taskType, maxSnooze, repeat){
+    if(!time) return;
+    alarms.push({
+      id: uid(), time, label: label || 'アラーム',
+      taskType, maxSnooze: parseInt(maxSnooze,10), repeat, enabled: true
+    });
+    saveAlarms();
+    showCreateSheet = false;
+    render();
+  }
+
+  // ---------- render ----------
+  function render(){
+    if(firingAlarm){ renderAlarmScreen(); return; }
+    const app = document.getElementById('app');
+    let listHtml = '';
+    if(alarms.length === 0){
+      listHtml = `
+        <div class="empty-state">
+          <div class="disc"></div>
+          <p>アラームがまだない。<br>下のボタンで最初の一枚を仕込もう。</p>
+        </div>`;
+    } else {
+      listHtml = alarms
+        .slice()
+        .sort((a,b)=> a.time.localeCompare(b.time))
+        .map((a,i)=>`
+        <div class="track ${a.enabled?'':'disabled'}">
+          <span class="idx">TRACK ${pad(i+1)}</span>
+          <div class="track-main">
+            <div class="track-time">${fmtTime(a.time)}</div>
+            <div class="track-label">${escapeHtml(a.label)}</div>
+            <div class="track-meta">${a.taskType==='math'?'MATH':'TYPE'} · SNOOZE×${a.maxSnooze} · ${a.repeat?'毎日':'一回のみ'}</div>
+          </div>
+          <div class="toggle ${a.enabled?'on':''}" onclick="app_toggle('${a.id}')"><div class="knob"></div></div>
+          <button class="track-del" onclick="app_delete('${a.id}')">✕</button>
+        </div>`).join('');
+    }
+
+    app.innerHTML = `
+      <header class="home-header">
+        <div>
+          <h1>NEEDLE <span>DROP</span></h1>
+          <div class="sub">ADHDのための目覚まし・現在時刻 ${pad(new Date().getHours())}:${pad(new Date().getMinutes())}</div>
+        </div>
+      </header>
+      <main>${listHtml}</main>
+      <button class="fab" onclick="app_openCreate()">+ アラームを追加</button>
+      ${showCreateSheet ? renderCreateSheet() : ''}
+    `;
+    if(showCreateSheet) attachCreateHandlers();
+  }
+
+  function renderCreateSheet(){
+    return `
+    <div class="sheet-overlay" onclick="app_sheetBgClick(event)">
+      <div class="sheet" onclick="event.stopPropagation()">
+        <h2>新しいアラーム</h2>
+        <div class="field">
+          <label>時刻</label>
+          <input type="time" id="new-time" value="07:00">
+        </div>
+        <div class="field">
+          <label>ラベル</label>
+          <input type="text" id="new-label" placeholder="例：ゴミ出し／出勤">
+        </div>
+        <div class="field">
+          <label>解除タスク</label>
+          <div class="option-row">
+            <div class="option-chip active" data-group="task" data-value="math" onclick="app_chip(this)">計算</div>
+            <div class="option-chip" data-group="task" data-value="type" onclick="app_chip(this)">文章入力</div>
+          </div>
+        </div>
+        <div class="field">
+          <label>スヌーズ回数の上限</label>
+          <div class="option-row">
+            <div class="option-chip active" data-group="snooze" data-value="0" onclick="app_chip(this)">0回</div>
+            <div class="option-chip" data-group="snooze" data-value="1" onclick="app_chip(this)">1回</div>
+            <div class="option-chip" data-group="snooze" data-value="2" onclick="app_chip(this)">2回</div>
+          </div>
+        </div>
+        <div class="field">
+          <label>繰り返し</label>
+          <div class="option-row">
+            <div class="option-chip active" data-group="repeat" data-value="1" onclick="app_chip(this)">毎日</div>
+            <div class="option-chip" data-group="repeat" data-value="0" onclick="app_chip(this)">一回のみ</div>
+          </div>
+        </div>
+        <button class="save-btn" onclick="app_saveNew()">このアラームを仕込む</button>
+        <button class="cancel-btn" onclick="app_closeCreate()">キャンセル</button>
+      </div>
+    </div>`;
+  }
+
+  function attachCreateHandlers(){}
+
+  window.app_chip = function(el){
+    const group = el.getAttribute('data-group');
+    document.querySelectorAll(`.option-chip[data-group="${group}"]`).forEach(c=>c.classList.remove('active'));
+    el.classList.add('active');
+  };
+  window.app_sheetBgClick = function(e){ closeCreate(); };
+  window.app_openCreate = openCreate;
+  window.app_closeCreate = closeCreate;
+  window.app_toggle = toggleAlarm;
+  window.app_delete = deleteAlarm;
+  window.app_saveNew = function(){
+    const time = document.getElementById('new-time').value;
+    const label = document.getElementById('new-label').value;
+    const taskType = document.querySelector('.option-chip[data-group="task"].active').getAttribute('data-value');
+    const maxSnooze = document.querySelector('.option-chip[data-group="snooze"].active').getAttribute('data-value');
+    const repeat = document.querySelector('.option-chip[data-group="repeat"].active').getAttribute('data-value') === '1';
+    createAlarm(time, label, taskType, maxSnooze, repeat);
+  };
+
+  function renderAlarmScreen(){
+    const app = document.getElementById('app');
+    const stageClass = `stage-${stage}`;
+    const stageLabel = stage===1 ? 'SIDE A · CALM' : stage===2 ? 'SIDE A · WARMING UP' : 'SIDE B · OVERDRIVE';
+    const snoozeLeft = firingAlarm.maxSnooze - firingAlarm.snoozesUsed;
+
+    app.innerHTML = `
+      <div class="alarm-screen ${stageClass}">
+        <div class="stage-tag">${stageLabel}</div>
+        <div class="alarm-time-big">${fmtTime(firingAlarm.time)}</div>
+        <div class="alarm-label-big">${escapeHtml(firingAlarm.label)}</div>
+
+        <div class="record-wrap">
+          <div class="record ${needleDropped?'spinning':''} ${stage>=2?'stage-'+stage:''}">
+            <div class="record-label">${needleDropped ? 'PLAYING' : 'READY'}</div>
+          </div>
+          <div class="needle ${needleDropped?'dropped':''}" onclick="app_dropNeedle()">
+            <svg viewBox="0 0 70 90">
+              <line x1="60" y1="8" x2="14" y2="76" stroke="#cda45e" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="60" cy="8" r="6" fill="#cda45e"/>
+              <circle cx="14" cy="76" r="5" fill="#f4ede1"/>
+            </svg>
+          </div>
+        </div>
+
+        ${!needleDropped ? `
+          <div class="drop-hint">針をタップしてレコードに落とす</div>
+        ` : `
+          <div class="task-panel">
+            <div class="task-q">${taskAnswer.text}</div>
+            <input class="task-input" id="task-input-field" type="text" inputmode="text" autofocus placeholder="こたえ">
+            <button class="task-submit" onclick="app_submitTask()">解除する</button>
+            <div class="task-wrong" id="task-wrong"></div>
+          </div>
+          <div class="snooze-row">
+            <button class="snooze-btn" ${snoozeLeft<=0?'disabled':''} onclick="app_snooze()">
+              あと3分だけ（残り${Math.max(0,snoozeLeft)}回）
+            </button>
+          </div>
+        `}
+      </div>
+    `;
+
+    const input = document.getElementById('task-input-field');
+    if(input){
+      input.addEventListener('keydown', (e)=>{ if(e.key==='Enter') submitTask(input.value); });
+    }
+  }
+
+  function renderSuccess(){
+    const app = document.getElementById('app');
+    const msg = ENCOURAGEMENTS[Math.floor(Math.random()*ENCOURAGEMENTS.length)];
+    app.innerHTML = `
+      <div class="success-screen">
+        <div class="display">解除完了</div>
+        <p>${msg}</p>
+      </div>`;
+  }
+
+  window.app_dropNeedle = dropNeedle;
+  window.app_submitTask = function(){
+    const input = document.getElementById('task-input-field');
+    submitTask(input ? input.value : '');
+  };
+  window.app_snooze = snoozeAlarm;
+
+  function escapeHtml(s){
+    return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  // ---------- init ----------
+  loadAlarms();
+  checkTimer = setInterval(checkAlarms, 5000);
+  setInterval(()=>{ if(!firingAlarm && !showCreateSheet) render(); }, 30000); // refresh clock display
+
+})();
+</script>
+</body>
+</html>
